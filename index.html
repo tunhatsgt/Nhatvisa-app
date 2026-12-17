@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cẩm nang Visa - Hướng dẫn chi tiết về các loại visa, thủ tục và kinh nghiệm xin visa các nước">
+    <meta name="keywords" content="visa, thủ tục visa">
+    <meta name="author" content="Visa Guide Team">
+    <meta name="theme-color" content="#1976d2">
+    
+    <title>⚙️ Cài đặt ứng dụng Visa</title>
+    
+    <!-- PWA Manifest (đặt ở gốc để scope phủ cả trang này và /github/) -->
+    <link rel="manifest" href="./manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./github/icons/icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./github/icons/icon-512x512.png">
+    <link rel="apple-touch-icon" href="./github/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Nhật-Visa">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+<style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      animation: slideIn 0.5s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .icon {
+      font-size: 80px;
+      margin-bottom: 20px;
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 28px;
+    }
+
+    .description {
+      color: #666;
+      margin-bottom: 30px;
+      line-height: 1.6;
+    }
+
+    .features {
+      background: #f7f9fc;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 30px;
+      text-align: left;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 15px;
+      color: #555;
+    }
+
+    .feature-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .feature-icon {
+      font-size: 24px;
+      margin-right: 15px;
+      flex-shrink: 0;
+    }
+
+    .install-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 18px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .install-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+    }
+
+    .install-btn:active {
+      transform: translateY(0);
+    }
+
+    .install-btn.hidden {
+      display: none;
+    }
+
+    .install-btn:disabled {
+      opacity: .7;
+      cursor: wait;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-message {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      display: none;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+
+    .status-message.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+      display: block;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer {
+      margin-top: 30px;
+      color: #999;
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 30px 20px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .install-btn {
+        padding: 12px 30px;
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="icon">📱</div>
+    <h1>Cài đặt ứng dụng Visa</h1>
+    <p class="description">
+      Cài đặt ứng dụng <strong>Cẩm nang Visa</strong> để truy cập nhanh và sử dụng offline.
+    </p>
+
+    <div class="features">
+      <div class="feature-item"><span class="feature-icon">✨</span><span>Truy cập nhanh từ màn hình chính</span></div>
+      <div class="feature-item"><span class="feature-icon">📴</span><span>Hoạt động offline</span></div>
+      <div class="feature-item"><span class="feature-icon">🔔</span><span>Nhận thông báo cập nhật</span></div>
+      <div class="feature-item"><span class="feature-icon">⚡</span><span>Tải trang nhanh hơn</span></div>
+    </div>
+
+    <div class="actions">
+      <button id="installBtn" class="install-btn" type="button">
+        <span>📲</span>
+        <span>Cài đặt ứng dụng</span>
+      </button>
+    </div>
+
+    <div id="statusMessage" class="status-message"></div>
+
+    <div class="footer">
+      <p>Phiên bản 3.1 | © Cẩm nang Visa</p>
+    </div>
+  </div>
+
+  <script>
+    var deferredPrompt = null;
+    var installBtn = document.getElementById("installBtn");
+    var statusMessage = document.getElementById("statusMessage");
+    var BTN_HTML = "<span>📲</span><span>Cài đặt ứng dụng</span>";
+
+    function isStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    // Đang chạy như app đã cài -> vào thẳng ứng dụng (iOS cũ có thể mở nhầm trang này)
+    if (isStandalone()) {
+      location.replace("./github/index.html");
+    }
+
+    function showStatus(message, type) {
+      statusMessage.innerHTML = message;
+      statusMessage.className = "status-message " + (type || "info");
+    }
+
+    function detectPlatform() {
+      var ua = navigator.userAgent.toLowerCase();
+      if (/iphone|ipad|ipod/.test(ua) || (/macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+      if (/android/.test(ua)) return "android";
+      if (/windows/.test(ua)) return "windows";
+      if (/mac/.test(ua)) return "macos";
+      return "desktop";
+    }
+
+    function showPlatformInstructions(platform) {
+      var instructions = {
+        ios: `
+          <strong>📱 Cài đặt trên iPhone/iPad:</strong><br><br>
+          1. Mở trang này bằng <strong>Safari</strong><br>
+          2. Nhấn nút <strong>Chia sẻ</strong> ⬆️ (ở thanh dưới)<br>
+          3. Chọn <strong>"Thêm vào Màn hình chính"</strong><br>
+          4. Nhấn <strong>"Thêm"</strong> để hoàn tất.<br><br>
+          Icon sẽ xuất hiện trên màn hình chính.
+        `,
+        android: `
+          <strong>📱 Cài đặt trên Android:</strong><br><br>
+          1. Nhấn biểu tượng <strong>⋮</strong> (Menu) góc phải trên<br>
+          2. Chọn <strong>"Cài đặt ứng dụng"</strong> hoặc <strong>"Thêm vào màn hình chính"</strong><br><br>
+          Ứng dụng sẽ hoạt động như app thật!
+        `,
+        windows: `
+          <strong>💻 Cài đặt trên Windows:</strong><br><br>
+          1. Nhấn biểu tượng <strong>⊕ Cài đặt</strong> trên thanh địa chỉ<br>
+          2. Hoặc Menu (⋮) → <strong>"Cài đặt Nhật-Visa..."</strong><br>
+          3. Nhấn <strong>"Cài đặt"</strong><br><br>
+          App sẽ chạy như phần mềm desktop riêng!
+        `,
+        macos: `
+          <strong>💻 Cài đặt trên macOS:</strong><br><br>
+          Trên Chrome/Edge:<br>
+          1. Nhấn biểu tượng <strong>⊕ Cài đặt</strong> trên thanh địa chỉ<br>
+          2. Hoặc Menu → <strong>"Cài đặt Nhật-Visa..."</strong><br><br>
+          Trên Safari:<br>
+          File → <strong>Thêm vào Dock</strong>
+        `,
+        desktop: `
+          <strong>💻 Cài đặt trên máy tính:</strong><br><br>
+          1. Nhấn biểu tượng <strong>⊕ Cài đặt</strong> trên thanh địa chỉ<br>
+          2. Hoặc vào Menu trình duyệt → <strong>"Cài đặt"</strong><br><br>
+          Ứng dụng sẽ mở trong cửa sổ riêng!
+        `
+      };
+      showStatus(instructions[platform] || instructions.desktop, "info");
+    }
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      statusMessage.className = "status-message"; // ẩn hướng dẫn thủ công nếu đang hiện
+    });
+
+    // Nút luôn hiển thị: có prompt thì cài trực tiếp, không có thì chỉ hướng dẫn thủ công
+    installBtn.addEventListener("click", async function () {
+      if (!deferredPrompt) {
+        showPlatformInstructions(detectPlatform());
+        return;
+      }
+
+      var promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      installBtn.innerHTML = '<div class="loading"></div><span>Đang cài đặt...</span>';
+      installBtn.disabled = true;
+
+      try {
+        promptEvent.prompt();
+        var choice = await promptEvent.userChoice;
+        if (choice.outcome === "accepted") {
+          showStatus("✅ Cài đặt thành công! Bạn có thể mở app từ màn hình chính / menu Start.", "success");
+        } else {
+          showStatus("ℹ️ Bạn đã hủy cài đặt. Tải lại trang để thử lại.", "info");
+        }
+      } catch (error) {
+        console.error("Lỗi khi cài đặt:", error);
+        showStatus("❌ Có lỗi xảy ra khi cài đặt. Vui lòng thử lại!", "info");
+      }
+      installBtn.innerHTML = BTN_HTML;
+      installBtn.disabled = false;
+    });
+
+    window.addEventListener("appinstalled", function () {
+      showStatus("✅ Ứng dụng đã được cài đặt!", "success");
+      deferredPrompt = null;
+    });
+
+    // Service Worker nằm ở gốc repo: ./service-worker.js
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", async function () {
+        try {
+          var reg = await navigator.serviceWorker.register("./service-worker.js");
+          console.log("Service Worker registered:", reg.scope);
+        } catch (err) {
+          console.error("Service Worker registration failed:", err);
+        }
+      });
+    }
+
+    // iOS không có beforeinstallprompt -> hiện hướng dẫn ngay
+    window.addEventListener("load", function () {
+      if (detectPlatform() === "ios" && !isStandalone()) {
+        showPlatformInstructions("ios");
+      }
+    });
+  </script>
+</body>
+</html>
+
