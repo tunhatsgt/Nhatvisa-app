@@ -1,0 +1,33 @@
+:root{--nv-bg:rgba(15,23,42,.62);--nv-card:#fff;--nv-ink:#0f172a;--nv-mut:#64748b;--nv-line:#e2e8f0;--nv-pri:#4f46e5;--nv-pri2:#4338ca;--nv-ok:#059669;--nv-warn:#d97706;--nv-bad:#dc2626}
+#nv-fab{position:fixed;top:10px;right:10px;z-index:9998;background:#fff;border:1px solid var(--nv-line);border-radius:999px;padding:8px 14px;font:600 14px system-ui,sans-serif;color:var(--nv-ink);box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nv-fab:hover{background:#eef2ff}
+#nv-overlay{position:fixed;inset:0;z-index:10000;background:var(--nv-bg);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:14px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#nv-overlay.on{display:flex}
+.nv-box{background:var(--nv-card);color:var(--nv-ink);border-radius:16px;width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.nv-box.wide{max-width:640px}
+.nv-box h2{margin:0 0 4px;font-size:22px;font-weight:800}.nv-sub{margin:0 0 16px;color:var(--nv-mut);font-size:14px}
+.nv-box label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.nv-box input[type=text],.nv-box input[type=password],.nv-box input[type=email],.nv-box input[type=tel],.nv-box textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:15px;background:#fff;color:var(--nv-ink)}
+.nv-box input:focus,.nv-box textarea:focus{outline:2px solid #c7d2fe;border-color:var(--nv-pri)}
+.nv-row{display:flex;gap:10px}.nv-row>*{flex:1}
+.nv-chk{display:flex!important;align-items:center;gap:8px;font-weight:500!important;margin:12px 0!important}
+.nv-btn{display:inline-block;width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:11px 14px;font:700 15px system-ui,sans-serif;background:var(--nv-pri);color:#fff;cursor:pointer;margin-top:12px}
+.nv-btn:hover{background:var(--nv-pri2)}.nv-btn:disabled{opacity:.55;cursor:wait}
+.nv-btn.sec{background:#f1f5f9;color:var(--nv-ink)}.nv-btn.sec:hover{background:#e2e8f0}.nv-btn.bad{background:var(--nv-bad)}
+.nv-link{background:none;border:0;color:var(--nv-pri);cursor:pointer;font-size:14px;padding:6px 0;text-decoration:underline}
+.nv-msg{padding:10px 12px;border-radius:10px;font-size:14px;margin:10px 0;display:none}.nv-msg.on{display:block}
+.nv-msg.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}.nv-msg.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}.nv-msg.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+.nv-kv{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;font-size:14px;margin:10px 0}.nv-kv dt{color:var(--nv-mut)}.nv-kv dd{margin:0;font-weight:600;word-break:break-word}
+.nv-tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#e2e8f0}
+.nv-tag.ACTIVE,.nv-tag.ALLOW,.nv-tag.ok{background:#d1fae5;color:#065f46}.nv-tag.PENDING,.nv-tag.APPROVED,.nv-tag.warn{background:#fef3c7;color:#92400e}
+.nv-tag.SUSPENDED,.nv-tag.DISABLED,.nv-tag.EXPIRED,.nv-tag.REJECTED,.nv-tag.REVOKED,.nv-tag.DENY,.nv-tag.bad{background:#fee2e2;color:#991b1b}.nv-tag.ADMIN{background:#ede9fe;color:#5b21b6}.nv-tag.PRO{background:#dbeafe;color:#1e40af}
+.nv-dev{border:1px solid var(--nv-line);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}
+#nv-busy{position:fixed;inset:0;z-index:10001;background:rgba(255,255,255,.55);display:none;align-items:center;justify-content:center;font:600 15px system-ui}#nv-busy.on{display:flex}
+#nv-busy span{background:#fff;padding:14px 20px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+#nv-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10002;background:#1e293b;color:#fff;padding:10px 16px;border-radius:10px;font:500 14px system-ui;max-width:88vw;display:none}
+.country-card.nv-locked{opacity:.55;position:relative}.country-card.nv-locked::after{content:"🔒";position:absolute;top:8px;right:10px;font-size:18px}
+.country-card.nv-partial::after{content:"◐";position:absolute;top:8px;right:10px;font-size:18px;color:#d97706}
+.country-card.nv-partial{position:relative}
+.nv-locked-card{background:#f8fafc;border:1px dashed #cbd5e1}.nv-locked-card p{color:#64748b}
+body.nv-gated #sidebar,body.nv-gated main{filter:blur(8px);pointer-events:none;user-select:none}
+@media(max-width:520px){.nv-kv{grid-template-columns:1fr}.nv-row{flex-direction:column;gap:0}}
