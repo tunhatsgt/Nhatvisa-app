@@ -129,6 +129,22 @@
     if (t === 'MODAL') { var m = ix.modals[id] || {}, c2 = ix.countries[m.country_id] || {}; return ((c2.flag || '') + ' ' + (c2.name || id)).trim() + ' › toàn bộ hồ sơ'; }
     return itemFull(ix, id);
   }
+  /** Đường dẫn "Châu › Nước › Mục" của nút nơi quyền được đặt (ghi trong ngoặc ở phần lý do). */
+  function pathOf(t, id) {
+    var ix = P.ix, cat = function (cid) { return (ix.categories[cid] || {}).name || cid; }, ctry = function (co) { var c = ix.countries[co] || {}; return ((c.flag || '') + ' ' + (c.name || co)).trim(); };
+    if (t === 'ALL') return 'Toàn bộ nội dung';
+    if (t === 'CATEGORY') return cat(id);
+    if (t === 'COUNTRY') return cat((ix.countries[id] || {}).category_id) + ' › ' + ctry(id);
+    if (t === 'MODAL_GROUP') return 'Nhóm MODAL: ' + ((ix.groups[id] || {}).name || id);
+    var m = t === 'MODAL' ? ix.modals[id] : ix.modals[(ix.items[id] || {}).modal_id]; m = m || {}; var co = m.country_id;
+    return cat((ix.countries[co] || {}).category_id) + ' › ' + ctry(co) + ' › ' + (t === 'MODAL' ? 'toàn bộ hồ sơ' : ((ix.items[id] || {}).title || id));
+  }
+  /** Lý do hiển thị: "Bị ADMIN khóa (Châu Á › 🇯🇵 Nhật Bản › 💰 2. Hồ sơ tài chính)". */
+  function reasonOf(n) {
+    var base = REASON_VN[n.reason] || n.reason; if (!n.via) return base;
+    if (n.reason === 'INHERITED_ALLOW') base = 'Kế thừa quyền được cấp';
+    return base + ' (' + pathOf(n.via.t, n.via.id) + ')';
+  }
   /** Danh sách mọi quyền trực tiếp (đã lưu + nháp), mỗi dòng ghi rõ nước › mục. */
   function rulesHtml() {
     var map = {}, pro = P.role === 'PRO';
@@ -155,7 +171,7 @@
     var directMap = {}; P.direct.forEach(function (p) { directMap[K(p.resource_type, p.resource_id)] = p.permission_effect; });
     function eff(t, id) { var k = K(t, id), dr = P.draft[k], base = directMap[k], v = dr !== undefined ? (dr === 'CLEAR' ? '' : dr) : (base || ''); return { v: v, dirty: dr !== undefined }; }
     function statusOf(n) { return n.allowed ? '<span class="ok">✔ Được xem</span>' : '<span class="no">✖ Bị chặn</span>'; }
-    function why(n) { var s = REASON_VN[n.reason] || n.reason; if (n.reason === 'ADMIN_DENY' && n.via) s += n.inherited ? ' (từ cấp cha: ' + nameOf(n.via.t, n.via.id) + ')' : ' (trực tiếp)'; if (n.reason === 'INHERITED_ALLOW' && n.via) s += ': ' + nameOf(n.via.t, n.via.id); return s; }
+    function why(n) { return reasonOf(n); }
     function nameOf(t, id) { if (t === 'ALL') return 'Toàn bộ nội dung'; if (t === 'CATEGORY') return (ix.categories[id] || {}).name || id; if (t === 'COUNTRY') { var c = ix.countries[id] || {}; return (c.flag || '') + ' ' + (c.name || id); } if (t === 'MODAL_GROUP') return (ix.groups[id] || {}).name || id; if (t === 'MODAL') return (ix.modals[id] || {}).title || id; return itemFull(ix, id); }
     function row(t, id, depth, node, kids, extra) {
       var k = K(t, id), e = eff(t, id), isOpen = P.open[k] || (q && kids), label = nameOf(t, id);
@@ -212,7 +228,7 @@
     var o = [['', label0]]; if (!pro) o.push(['ALLOW', '✅ Cho phép']); o.push(['DENY', '🔒 Khóa']);
     return '<select data-chg="mxset" data-t="' + t + '" data-id="' + esc(id) + '"' + (dirty ? ' style="background:#fefce8;border-color:#eab308"' : '') + '>' + o.map(function (x) { return '<option value="' + x[0] + '"' + (v === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
   }
-  function mxWhy(n) { var s = REASON_VN[n.reason] || n.reason; if (n.reason === 'ADMIN_DENY') s += n.inherited ? ' (cấp cha)' : ' (mục này)'; else if (n.reason === 'INHERITED_ALLOW') s = 'Kế thừa quyền nước/MODAL'; return s; }
+  function mxWhy(n) { return reasonOf(n); }
   function matrixHtml(ev) {
     var ix = P.ix, q = P.q.toLowerCase(), pro = P.role === 'PRO', h = '';
     var groups = Object.keys(ix.groups).map(function (g) { return { id: g, name: ix.groups[g].name, mods: ix.modalsByGroup[g] || [] }; }).filter(function (g) { return g.mods.length > 1; });
