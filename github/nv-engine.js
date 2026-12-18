@@ -10,12 +10,16 @@
  * MODAL_GROUP là tập hợp chéo (nhiều–nhiều) các MODAL tương đồng cấu trúc; với một mục,
  * mọi nhóm chứa modal của nó đều là "tổ tiên" của mục đó.
  *
- * Thứ tự giải quyết (khớp mục V.4 của đặc tả):
- *   0. ADMIN: luôn ALLOW (DENY không áp dụng cho ADMIN).
- *   1-2. Có DENY ở bất kỳ tổ tiên nào (cụ thể hoặc cấp cha) → DENY. ALLOW không bao giờ vượt DENY.
- *   3-4. Có ALLOW cụ thể / kế thừa từ tổ tiên → ALLOW.
- *   5. Mặc định vai trò: PRO → ALLOW; NORMAL → DENY.
- *   6. Vai trò lạ / thiếu → DENY (fail-closed).
+ * QUY TẮC GIẢI QUYẾT: "NÚT CỤ THỂ HƠN THẮNG NÚT RỘNG HƠN" (cập nhật theo yêu cầu: cấp riêng một nước/một mục
+ * dù phần còn lại của châu/nước đang bị khóa).
+ *   0. ADMIN: luôn ALLOW.
+ *   1. Duyệt các tầng từ HẸP đến RỘNG:  MODAL_ITEM → MODAL → MODAL_GROUP → COUNTRY → CATEGORY → ALL.
+ *      Tầng đầu tiên có quy tắc sẽ quyết định kết quả (có DENY → từ chối; chỉ có ALLOW → cho phép).
+ *   2. Trong CÙNG một tầng/nút: DENY thắng ALLOW (kể cả khi 2 nhóm MODAL khác nhau cùng chứa một MODAL).
+ *   3. Không có quy tắc nào → mặc định vai trò: PRO → ALLOW; NORMAL → DENY.
+ *   4. Vai trò lạ / thiếu → DENY (fail-closed). "ALLOW tất cả" (ALL) không tồn tại – chỉ DENY.
+ * Ví dụ: PRO + khóa "Châu Á" + cấp "Nhật Bản" → chỉ xem được Nhật Bản trong Châu Á;
+ *        khóa "Úc" + cấp riêng 1 mục của Úc → chỉ xem được mục đó; cấp cả "Canada" + khóa 1 mục → mục đó bị chặn.
  */
 var NVPerm = (function () {
   'use strict';
@@ -74,17 +78,20 @@ var NVPerm = (function () {
     return pm;
   }
 
+  var TIER = { ALL: 0, CATEGORY: 1, COUNTRY: 2, MODAL_GROUP: 3, MODAL: 4, MODAL_ITEM: 5 };
+
   function evalChain(role, pm, ch) {
     if (role === 'ADMIN') return { allowed: true, reason: 'ROLE_ADMIN', via: null, inherited: false };
-    var last = ch.length - 1, n, j;
-    for (j = last; j >= 0; j--) {
-      n = ch[j];
-      if (pm[k(n.t, n.id)] === 'DENY') return { allowed: false, reason: 'ADMIN_DENY', via: n, inherited: j !== last };
-    }
-    for (j = last; j >= 0; j--) {
-      n = ch[j];
-      if (n.t !== 'ALL' && pm[k(n.t, n.id)] === 'ALLOW')
-        return { allowed: true, reason: j === last ? 'DIRECT_ALLOW' : 'INHERITED_ALLOW', via: n, inherited: j !== last };
+    var lastTier = TIER[ch[ch.length - 1].t], tier, j, n, e, deny, allow;
+    for (tier = lastTier; tier >= 0; tier--) {            // từ tầng hẹp nhất đến rộng nhất
+      deny = null; allow = null;
+      for (j = 0; j < ch.length; j++) {
+        n = ch[j]; if (TIER[n.t] !== tier) continue;
+        e = pm[k(n.t, n.id)];
+        if (e === 'DENY' && !deny) deny = n; else if (e === 'ALLOW' && n.t !== 'ALL' && !allow) allow = n;
+      }
+      if (deny) return { allowed: false, reason: 'ADMIN_DENY', via: deny, inherited: tier !== lastTier };
+      if (allow) return { allowed: true, reason: tier === lastTier ? 'DIRECT_ALLOW' : 'INHERITED_ALLOW', via: allow, inherited: tier !== lastTier };
     }
     if (role === 'PRO') return { allowed: true, reason: 'ROLE_DEFAULT_PRO', via: null, inherited: false };
     return { allowed: false, reason: 'NO_GRANT', via: null, inherited: false };
