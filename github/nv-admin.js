@@ -114,7 +114,7 @@
     var u = cur.data.user, uid = cur.id, r = await A('admin.perm.get', { user_id: uid });
     if (!$('#nvt') || uid !== cur.id || cur.tab !== 'perm') return;     // người dùng đã chuyển màn hình trong lúc tải
     if (u.role === 'ADMIN') { $('#nvt').innerHTML = '<div class="warn">ADMIN luôn có toàn quyền; không áp dụng quyền nội dung.</div>'; return; }
-    P = { mode: (P && P.mode) || 'tree', role: u.role, cat: r.catalog, ix: NVPerm.buildIndex(r.catalog), direct: r.direct.map(function (x) { return { resource_type: x.resource_type, resource_id: x.resource_id, permission_effect: x.effect }; }), draft: {}, sel: {}, open: (keepOpen && keepOpen.uid === cur.id) ? keepOpen.o : { 'ALL|*': 1 }, q: '', tmpl: (await A('admin.template.list')).rows, users: null };
+    P = { role: u.role, cat: r.catalog, ix: NVPerm.buildIndex(r.catalog), direct: r.direct.map(function (x) { return { resource_type: x.resource_type, resource_id: x.resource_id, permission_effect: x.effect }; }), draft: {}, sel: {}, open: (keepOpen && keepOpen.uid === cur.id) ? keepOpen.o : { 'ALL|*': 1 }, q: '', tmpl: (await A('admin.template.list')).rows, users: null };
     if (!$('#nvt') || uid !== cur.id || cur.tab !== 'perm') return;
     drawPerm();
   }
@@ -129,21 +129,25 @@
     if (t === 'MODAL') { var m = ix.modals[id] || {}, c2 = ix.countries[m.country_id] || {}; return ((c2.flag || '') + ' ' + (c2.name || id)).trim() + ' › toàn bộ hồ sơ'; }
     return itemFull(ix, id);
   }
-  /** Đường dẫn "Châu › Nước › Mục" của nút nơi quyền được đặt (ghi trong ngoặc ở phần lý do). */
-  function pathOf(t, id) {
+  /** Mô tả "phần" bị khóa/được cấp: mục nào của nước nào (thuộc châu nào). */
+  function whereOf(t, id) {
     var ix = P.ix, cat = function (cid) { return (ix.categories[cid] || {}).name || cid; }, ctry = function (co) { var c = ix.countries[co] || {}; return ((c.flag || '') + ' ' + (c.name || co)).trim(); };
-    if (t === 'ALL') return 'Toàn bộ nội dung';
-    if (t === 'CATEGORY') return cat(id);
-    if (t === 'COUNTRY') return cat((ix.countries[id] || {}).category_id) + ' › ' + ctry(id);
-    if (t === 'MODAL_GROUP') return 'Nhóm MODAL: ' + ((ix.groups[id] || {}).name || id);
-    var m = t === 'MODAL' ? ix.modals[id] : ix.modals[(ix.items[id] || {}).modal_id]; m = m || {}; var co = m.country_id;
-    return cat((ix.countries[co] || {}).category_id) + ' › ' + ctry(co) + ' › ' + (t === 'MODAL' ? 'toàn bộ hồ sơ' : ((ix.items[id] || {}).title || id));
+    if (t === 'ALL') return 'toàn bộ nội dung';
+    if (t === 'CATEGORY') return 'toàn bộ ' + cat(id);
+    if (t === 'COUNTRY') return 'toàn bộ hồ sơ nước ' + ctry(id) + ' (' + cat((ix.countries[id] || {}).category_id) + ')';
+    if (t === 'MODAL_GROUP') return 'nhóm “' + ((ix.groups[id] || {}).name || id) + '”';
+    var m = (t === 'MODAL' ? ix.modals[id] : ix.modals[(ix.items[id] || {}).modal_id]) || {}, co = m.country_id, ca = cat((ix.countries[co] || {}).category_id);
+    return t === 'MODAL' ? 'toàn bộ hồ sơ nước ' + ctry(co) + ' (' + ca + ')' : 'mục “' + ((ix.items[id] || {}).title || id) + '” của nước ' + ctry(co) + ' (' + ca + ')';
   }
-  /** Lý do hiển thị: "Bị ADMIN khóa (Châu Á › 🇯🇵 Nhật Bản › 💰 2. Hồ sơ tài chính)". */
+  /** Ghi chú chữ xám sau mỗi dòng: bị khóa hay được cấp, và phần đó là mục nào của nước nào. */
   function reasonOf(n) {
-    var base = REASON_VN[n.reason] || n.reason; if (!n.via) return base;
-    if (n.reason === 'INHERITED_ALLOW') base = 'Kế thừa quyền được cấp';
-    return base + ' (' + pathOf(n.via.t, n.via.id) + ')';
+    switch (n.reason) {
+      case 'ADMIN_DENY': return '🔒 Bị khóa: ' + whereOf(n.via.t, n.via.id);
+      case 'DIRECT_ALLOW': case 'INHERITED_ALLOW': return '✅ Được cấp: ' + whereOf(n.via.t, n.via.id);
+      case 'ROLE_DEFAULT_PRO': return '✅ Được xem: mặc định của PRO';
+      case 'NO_GRANT': return '⛔ Chưa được cấp';
+      default: return REASON_VN[n.reason] || n.reason;
+    }
   }
   /** Danh sách mọi quyền trực tiếp (đã lưu + nháp), mỗi dòng ghi rõ nước › mục. */
   function rulesHtml() {
@@ -171,13 +175,19 @@
     var directMap = {}; P.direct.forEach(function (p) { directMap[K(p.resource_type, p.resource_id)] = p.permission_effect; });
     function eff(t, id) { var k = K(t, id), dr = P.draft[k], base = directMap[k], v = dr !== undefined ? (dr === 'CLEAR' ? '' : dr) : (base || ''); return { v: v, dirty: dr !== undefined }; }
     function statusOf(n) { return n.allowed ? '<span class="ok">✔ Được xem</span>' : '<span class="no">✖ Bị chặn</span>'; }
-    function why(n) { return reasonOf(n); }
     function nameOf(t, id) { if (t === 'ALL') return 'Toàn bộ nội dung'; if (t === 'CATEGORY') return (ix.categories[id] || {}).name || id; if (t === 'COUNTRY') { var c = ix.countries[id] || {}; return (c.flag || '') + ' ' + (c.name || id); } if (t === 'MODAL_GROUP') return (ix.groups[id] || {}).name || id; if (t === 'MODAL') return (ix.modals[id] || {}).title || id; return itemFull(ix, id); }
-    function row(t, id, depth, node, kids, extra) {
+    function row(t, id, depth, node, kids, extra, agg) {
       var k = K(t, id), e = eff(t, id), isOpen = P.open[k] || (q && kids), label = nameOf(t, id);
       var badge = e.v ? '<span class="nv-tag ' + e.v + '">' + (e.v === 'DENY' ? 'KHÓA' : 'CẤP') + (e.dirty ? '*' : '') + '</span>' : (e.dirty ? '<span class="nv-tag">gỡ*</span>' : '');
       return '<div class="tr' + (e.dirty ? ' dirty' : '') + '" style="padding-left:' + (depth * 18 + 4) + 'px"><input type="checkbox" data-chg="psel" data-k="' + esc(k) + '"' + (P.sel[k] ? ' checked' : '') + '><span class="tw" data-act="ptog" data-k="' + esc(k) + '">' + (kids ? (isOpen ? '▾' : '▸') : '') + '</span><span class="nm" title="' + esc(label) + '">' + esc(label) + '</span>' +
-        (extra || '') + badge + '<span class="tg">' + statusOf(node) + ' · ' + esc(why(node)) + '</span>' + (kids ? '<span class="tw" title="Chọn cả nhánh" data-act="pbranch" data-k="' + esc(k) + '">⤵</span>' : '') + '</div>';
+        (extra || '') + badge + '<span class="tg">' + esc(noteOf(node, agg)) + '</span>' + (kids ? '<span class="tw" title="Chọn cả nhánh" data-act="pbranch" data-k="' + esc(k) + '">⤵</span>' : '') + '</div>';
+    }
+    function noteOf(node, agg) {
+      var t = reasonOf(node);
+      if (agg) {
+        if (!node.allowed && agg.any) t += ' — ◐ trừ các phần được cấp riêng bên trong'; else if (node.allowed && agg.full === false && agg.any) t += ' — ◐ một số mục bên trong bị khóa riêng';
+        if (agg.total) t += ' [' + agg.n + '/' + agg.total + ' mục xem được]';
+      } return t;
     }
     function match(label) { return !q || label.toLowerCase().indexOf(q) >= 0; }
     var html = '';
@@ -192,64 +202,28 @@
           if (P.open[K('COUNTRY', co)] || q) mods.forEach(function (m) {
             var mm = ev.modals[m], its = ix.itemsByModal[m] || [], isub = '', mmatch = cm || match(nameOf('MODAL', m));
             if (P.open[K('MODAL', m)] || q) its.forEach(function (it) { if (mmatch || match(nameOf('MODAL_ITEM', it))) isub += row('MODAL_ITEM', it, 4, ev.items[it], false); });
-            if (mmatch || isub) sub += row('MODAL', m, 3, mm.node, its.length > 0) + isub;
+            if (mmatch || isub) sub += row('MODAL', m, 3, mm.node, its.length > 0, '', { any: mm.allowed, full: mm.allowed_items === mm.total_items, n: mm.allowed_items, total: mm.total_items }) + isub;
           });
-          if (cm || sub) cbody += row('COUNTRY', co, 2, Object.assign({}, cc.node, { allowed: cc.allowed }), mods.length > 0, extra) + sub;
+          if (cm || sub) cbody += row('COUNTRY', co, 2, cc.node, mods.length > 0, extra, { any: cc.allowed, full: cc.full }) + sub;
         });
-        if (cmatch || cbody) html += row('CATEGORY', cid, 1, Object.assign({}, cn.node, { allowed: cn.allowed }), true) + ((P.open[K('CATEGORY', cid)] || q) ? cbody : '');
+        if (cmatch || cbody) html += row('CATEGORY', cid, 1, cn.node, true, '', { any: cn.allowed, full: true }) + ((P.open[K('CATEGORY', cid)] || q) ? cbody : '');
       });
     }
     var grp = Object.keys(ix.groups).map(function (g) { var e = eff('MODAL_GROUP', g); return '<div class="tr' + (e.dirty ? ' dirty' : '') + '"><input type="checkbox" data-chg="psel" data-k="' + esc(K('MODAL_GROUP', g)) + '"' + (P.sel[K('MODAL_GROUP', g)] ? ' checked' : '') + '><span class="nm">🧩 ' + esc(ix.groups[g].name) + '</span><span class="tg">' + (ix.modalsByGroup[g] || []).length + ' MODAL</span>' + (e.v ? '<span class="nv-tag ' + e.v + '">' + (e.v === 'DENY' ? 'KHÓA' : 'CẤP') + (e.dirty ? '*' : '') + '</span>' : '') + '</div>'; }).join('');
     var nsel = Object.keys(P.sel).filter(function (k) { return P.sel[k]; }).length, pro = P.role === 'PRO';
     var locked = { c: dc.COUNTRY, k: dc.CATEGORY, m: dc.MODAL + dc.MODAL_GROUP, i: dc.MODAL_ITEM };
-    $('#nvt').innerHTML = '<div class="nva-card"><b>' + (pro ? 'Quyền PRO' : 'Quyền NORMAL') + '</b>: ' + (pro ? 'mặc định <b>ĐƯỢC XEM toàn bộ nội dung</b>; mọi mục ADMIN khóa (DENY) đều ưu tiên hơn quyền mặc định và PRO không tự mở lại được.' : 'mặc định <b>TỪ CHỐI</b> toàn bộ; chỉ xem phần được cấp (ALLOW). DENY luôn thắng ALLOW.') +
+    $('#nvt').innerHTML = '<div class="nva-card"><b>' + (pro ? 'Quyền PRO' : 'Quyền NORMAL') + '</b>: ' + (pro ? 'mặc định <b>ĐƯỢC XEM toàn bộ nội dung</b>; ADMIN khóa được bất kỳ phần nào, PRO không tự mở lại được.' : 'mặc định <b>TỪ CHỐI</b> toàn bộ; chỉ xem phần được cấp.') + '<br><b>Quy tắc:</b> phần <u>cụ thể hơn</u> thắng phần rộng hơn (mục › hồ sơ nước › châu › toàn bộ). VD: khóa cả <i>Châu Á</i> rồi <b>Cấp</b> riêng <i>Nhật Bản</i> (hoặc riêng 1 mục của Nhật Bản) → vẫn xem được phần đó, các phần còn lại vẫn khóa. Trên cùng một phần, <b>Khóa</b> thắng <b>Cấp</b>.' +
       '<div class="bar" style="margin-top:8px"><span class="nv-tag bad">Danh mục khóa: ' + locked.k + '</span><span class="nv-tag bad">Quốc gia khóa: ' + locked.c + '</span><span class="nv-tag bad">Nhóm/MODAL khóa: ' + locked.m + '</span><span class="nv-tag bad">Mục khóa: ' + locked.i + '</span>' + (dc.ALL ? '<span class="nv-tag bad">KHÓA TOÀN BỘ</span>' : '') + '</div>' +
-      '<div class="muted">Chú thích: <span class="nv-tag DENY">KHÓA</span> giới hạn do ADMIN đặt · <span class="nv-tag ALLOW">CẤP</span> quyền cấp trực tiếp · * thay đổi chưa lưu · cột phải: kết quả quyền thực tế (xem trước theo bản nháp).</div></div>' +
-      '<div class="bar"><button class="b' + (P.mode === 'matrix' ? ' s' : '') + '" data-act="pmode" data-m="tree">🌳 Dạng cây</button><button class="b' + (P.mode === 'matrix' ? '' : ' s') + '" data-act="pmode" data-m="matrix">🌍 Theo từng nước</button></div>' +
+      '<div class="muted">Chú thích: <span class="nv-tag DENY">KHÓA</span> giới hạn do ADMIN đặt · <span class="nv-tag ALLOW">CẤP</span> quyền cấp trực tiếp · * thay đổi chưa lưu · chữ xám cuối dòng: đang bị khóa hay được cấp và phần đó là mục nào của nước nào (tính theo bản nháp).</div></div>' +
       '<div class="bar"><input data-inp="pq" placeholder="🔍 Tìm quốc gia/MODAL/mục…" value="' + esc(P.q) + '" style="flex:1;min-width:160px"><button class="b s sm" data-act="pexp" data-v="1">Mở rộng tất cả</button><button class="b s sm" data-act="pexp" data-v="0">Thu gọn</button><button class="b s sm" data-act="psall">Chọn tất cả đang hiển thị</button><button class="b s sm" data-act="pclr">Bỏ chọn</button></div>' +
-      '<div class="bar"><span class="muted">Đã chọn ' + nsel + ':</span>' + (pro ? '' : '<button class="b g sm" data-act="pop" data-e="ALLOW"' + (nsel ? '' : ' disabled') + '>✅ Cấp quyền</button>') + '<button class="b r sm" data-act="pop" data-e="DENY"' + (nsel ? '' : ' disabled') + '>🔒 Khóa</button><button class="b o sm" data-act="pop" data-e="CLEAR"' + (nsel ? '' : ' disabled') + '>' + (pro ? '🔓 Mở khóa (gỡ giới hạn)' : '↩️ Thu hồi') + '</button>' +
+      '<div class="bar"><span class="muted">Đã chọn ' + nsel + ':</span>' + '<button class="b g sm" data-act="pop" data-e="ALLOW"' + (nsel ? '' : ' disabled') + '>' + (pro ? '✅ Cấp xem riêng (ngoại lệ)' : '✅ Cấp quyền') + '</button>' + '<button class="b r sm" data-act="pop" data-e="DENY"' + (nsel ? '' : ' disabled') + '>🔒 Khóa</button><button class="b o sm" data-act="pop" data-e="CLEAR"' + (nsel ? '' : ' disabled') + '>' + (pro ? '🔓 Mở khóa (gỡ giới hạn)' : '↩️ Thu hồi') + '</button>' +
       '<span style="flex:1"></span><button class="b r sm" data-act="pdenyall">🚫 Khóa toàn bộ nội dung</button><button class="b s sm" data-act="ppreview">👁️ Xem trước quyền thực tế</button><button class="b o sm" data-act="preset">♻️ Khôi phục quyền mặc định</button></div>' +
-      (P.mode === 'matrix' ? matrixHtml(ev) : '<div class="nva-card" style="padding:6px">' + html + '</div>') + rulesHtml() + '<div class="nva-card"><b>Nhóm MODAL (cấu trúc tương đồng)</b>' + grp + '</div>' +
+      '<div class="nva-card" style="padding:6px">' + html + '</div>' + rulesHtml() + '<div class="nva-card"><b>Nhóm MODAL (cấu trúc tương đồng)</b>' + grp + '</div>' +
       '<div class="bar" style="position:sticky;bottom:0;background:#f1f5f9;padding:8px 0"><button class="b g" data-act="psave"' + (nd ? '' : ' disabled') + '>💾 Lưu thay đổi (' + nd + ')</button><button class="b s" data-act="pdiscard"' + (nd ? '' : ' disabled') + '>Hủy nháp</button></div>' +
       '<div class="nva-card"><b>Mẫu phân quyền & sao chép</b><div class="bar" style="margin-top:6px"><select id="tp">' + P.tmpl.map(function (t) { return '<option value="' + esc(t.template_id) + '">' + esc(t.name) + ' (' + t.rules.length + ')</option>'; }).join('') + '</select><select id="tm"><option value="merge">Gộp</option><option value="replace">Thay thế</option></select><button class="b sm" data-act="tapply"' + (P.tmpl.length ? '' : ' disabled') + '>Áp dụng mẫu</button><button class="b s sm" data-act="tsave">Lưu quyền hiện tại thành mẫu…</button></div>' +
       '<div class="bar"><select id="cu"><option value="">— chọn tài khoản nguồn —</option></select><select id="cm"><option value="merge">Gộp</option><option value="replace">Thay thế</option></select><button class="b sm" data-act="ccopy">Sao chép quyền</button></div></div>';
-    if (P.mode === 'matrix' && $('#mg')) H.mxgrp();     // nạp danh sách mục của nhóm đang chọn
     if (!P.users) A('admin.users.list', { page_size: 100, sort: 'full_name', dir: 'asc' }).then(function (r) { P.users = r.rows; var s = $('#cu'); if (s) s.innerHTML += r.rows.filter(function (x) { return x.user_id !== cur.id; }).map(function (x) { return '<option value="' + esc(x.user_id) + '">' + esc(x.full_name + ' (' + x.username + ') – ' + x.role) + '</option>'; }).join(''); });
     else { var s = $('#cu'); if (s) s.innerHTML += P.users.filter(function (x) { return x.user_id !== cur.id; }).map(function (x) { return '<option value="' + esc(x.user_id) + '">' + esc(x.full_name + ' (' + x.username + ') – ' + x.role) + '</option>'; }).join(''); }
-  }
-  // ---------- Chế độ "Theo từng nước": công tắc mở hồ sơ + quyền từng mục ----------
-  function nrm(t) { return String(t).replace(/[^\wÀ-ỹ\s]|\d|_/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-  function effOf(t, id) {
-    var k = K(t, id), dr = P.draft[k]; if (dr !== undefined) return dr === 'CLEAR' ? '' : dr;
-    for (var i = 0; i < P.direct.length; i++) if (P.direct[i].resource_type === t && P.direct[i].resource_id === id) return P.direct[i].permission_effect; return '';
-  }
-  function mxSel(t, id, label0) {
-    var v = effOf(t, id), pro = P.role === 'PRO', dirty = P.draft[K(t, id)] !== undefined;
-    var o = [['', label0]]; if (!pro) o.push(['ALLOW', '✅ Cho phép']); o.push(['DENY', '🔒 Khóa']);
-    return '<select data-chg="mxset" data-t="' + t + '" data-id="' + esc(id) + '"' + (dirty ? ' style="background:#fefce8;border-color:#eab308"' : '') + '>' + o.map(function (x) { return '<option value="' + x[0] + '"' + (v === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
-  }
-  function mxWhy(n) { return reasonOf(n); }
-  function matrixHtml(ev) {
-    var ix = P.ix, q = P.q.toLowerCase(), pro = P.role === 'PRO', h = '';
-    var groups = Object.keys(ix.groups).map(function (g) { return { id: g, name: ix.groups[g].name, mods: ix.modalsByGroup[g] || [] }; }).filter(function (g) { return g.mods.length > 1; });
-    h += '<div class="warn"><b>Cách dùng:</b> (1) <b>Công tắc nước</b> = quyền mở hồ sơ của cả nước: <i>Khóa</i> → không mở được và chặn mọi mục' + (pro ? '' : '; <i>Cho phép</i> → mở được toàn bộ mục') + '. (2) <b>Từng mục</b> trong hồ sơ có công tắc riêng' + (pro ? ' – khóa riêng từng mục (VD: chỉ khóa Phụ lục) mà vẫn xem các mục còn lại' : ' – để nước ở "Mặc định" rồi chỉ cấp những mục cần thiết (VD: 8 mục chính nhưng không cấp Phụ lục)') + '. <b>Khóa luôn thắng Cho phép.</b> Ô viền vàng = thay đổi chưa lưu.</div>';
-    if (groups.length) h += '<div class="nva-card"><b>⚡ Thao tác hàng loạt theo mẫu hồ sơ</b><div class="bar" style="margin-top:6px"><select id="mg" data-chg="mxgrp">' + groups.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.name) + ' (' + g.mods.length + ' nước: ' + esc(g.mods.join(', ')) + ')</option>'; }).join('') + '</select><select id="mp"></select><select id="me">' + (pro ? '' : '<option value="ALLOW">✅ Cho phép</option>') + '<option value="DENY">🔒 Khóa</option><option value="CLEAR">↩️ Về mặc định</option></select><button class="b sm" data-act="mxbulk">Áp dụng cho cả nhóm</button></div><span class="muted">Ví dụ: chọn nhóm "Chuẩn + Phụ lục", mục "Phụ lục…", 🔒 Khóa → khóa phụ lục của Ý, Tây Ban Nha và Na Uy cùng lúc.</span></div>';
-    Object.keys(ix.categories).forEach(function (cat) {
-      var rows = '';
-      (ix.countriesByCat[cat] || []).forEach(function (co) {
-        var C = ix.countries[co], mods = ix.modalsByCountry[co] || [], m = mods[0], its = m ? (ix.itemsByModal[m] || []) : [], label = (C.flag || '') + ' ' + C.name;
-        var hit = !q || label.toLowerCase().indexOf(q) >= 0 || co.indexOf(q) >= 0 || its.some(function (i) { return ix.items[i].title.toLowerCase().indexOf(q) >= 0; }); if (!hit) return;
-        var cc = ev.countries[co], mm = m ? ev.modals[m] : null, open = !!P.open['MX|' + co] || (!!q && its.length > 0);
-        var badge = !cc.allowed ? '<span class="no">✖ Không mở được</span>' : (cc.full ? '<span class="ok">✔ Mở đủ' + (mm ? ' ' + mm.total_items + '/' + mm.total_items : '') + '</span>' : '<span style="color:#d97706;font-weight:700">◐ Mở ' + mm.allowed_items + '/' + mm.total_items + ' mục</span>');
-        rows += '<div class="tr' + (P.draft[K('COUNTRY', co)] !== undefined ? ' dirty' : '') + '" style="padding:6px 4px;border-bottom:1px solid #f1f5f9"><span class="tw" data-act="mxtog" data-id="' + esc(co) + '">' + (its.length ? (open ? '▾' : '▸') : '') + '</span><span class="nm"><b>' + esc(label) + '</b></span><span class="tg">' + badge + (m ? '' : ' · chưa có cẩm nang') + '</span>' + mxSel('COUNTRY', co, pro ? 'Mặc định (được mở)' : 'Mặc định (chưa cấp)') + '<button class="b s sm" title="Xóa mọi tùy chỉnh của nước này (nước + các mục)" data-act="mxclear" data-id="' + esc(co) + '">↺</button></div>';
-        if (open) its.forEach(function (i) {
-          var it = ix.items[i], e = ev.items[i], app = /phụ lục/i.test(it.title);
-          rows += '<div class="tr' + (P.draft[K('MODAL_ITEM', i)] !== undefined ? ' dirty' : '') + '" style="padding-left:34px"><span class="nm" title="' + esc(label + ' › ' + it.title) + '"><span class="muted">' + esc(label) + ' ›</span> ' + esc(it.title) + (app ? ' <span class="nv-tag warn">Phụ lục</span>' : '') + '</span><span class="tg">' + (e.allowed ? '<span class="ok">✔</span>' : '<span class="no">✖</span>') + ' ' + esc(mxWhy(e)) + '</span>' + mxSel('MODAL_ITEM', i, 'Mặc định (theo nước)') + '</div>';
-        });
-      });
-      if (rows) h += '<div class="nva-card" style="padding:8px"><b>' + esc(ix.categories[cat].name) + '</b>' + rows + '</div>';
-    });
-    return h || '<div class="nva-card muted">Không có quốc gia phù hợp.</div>';
   }
   function previewPerm() {
     var perms = merged(), ev = NVPerm.evaluate(P.role, perms, P.cat), ix = P.ix, ok = [], part = [], no = [];
@@ -346,19 +320,6 @@
     reqgo: function (b) { reqDialog(b.dataset.id); },
     // cây quyền
     rulerm: function (b) { var k = b.dataset.k, i = k.indexOf('|'), t = k.slice(0, i), id = k.slice(i + 1); if (P.direct.some(function (p) { return p.resource_type === t && p.resource_id === id; })) P.draft[k] = 'CLEAR'; else delete P.draft[k]; drawPerm(); },
-    pmode: function (b) { P.mode = b.dataset.m; drawPerm(); },
-    mxtog: function (b) { var k = 'MX|' + b.dataset.id; P.open[k] = !P.open[k]; drawPerm(); },
-    mxset: function (b) { setDraft([{ resource_type: b.dataset.t, resource_id: b.dataset.id }], b.value); drawPerm(); },
-    mxclear: function (b) { var co = b.dataset.id; setDraft(NVPerm.descendants(P.ix, 'COUNTRY', co).concat([{ t: 'COUNTRY', id: co }]).map(function (x) { return { resource_type: x.t, resource_id: x.id }; }), 'CLEAR'); drawPerm(); },
-    mxgrp: function () {
-      var g = $('#mg').value, mods = P.ix.modalsByGroup[g] || [], first = mods[0], sel = $('#mp'); if (!first) return;
-      sel.innerHTML = (P.ix.itemsByModal[first] || []).map(function (i) { var t = P.ix.items[i].title; return '<option value="' + esc(nrm(t)) + '">' + esc(t) + '</option>'; }).join('');
-    },
-    mxbulk: function () {
-      var g = $('#mg').value, key = $('#mp').value, e = $('#me').value, list = [];
-      (P.ix.modalsByGroup[g] || []).forEach(function (m) { (P.ix.itemsByModal[m] || []).forEach(function (i) { if (nrm(P.ix.items[i].title) === key) list.push({ resource_type: 'MODAL_ITEM', resource_id: i }); }); });
-      if (!list.length) return NV.toast('Không tìm thấy mục tương ứng'); setDraft(list, e); drawPerm(); NV.toast('Đã áp dụng cho ' + list.length + ' mục: ' + list.map(function (x) { return fullName('MODAL_ITEM', x.resource_id).split(' › ')[0]; }).join(', ') + ' (bản nháp – bấm "Lưu thay đổi")');
-    },
     ptog: function (b) { var k = b.dataset.k; P.open[k] = !P.open[k]; drawPerm(); },
     psel: function (b) { P.sel[b.dataset.k] = b.checked; drawPerm(); },
     pbranch: function (b) { var k = b.dataset.k, i = k.indexOf('|'); NVPerm.descendants(P.ix, k.slice(0, i), k.slice(i + 1)).forEach(function (x) { P.sel[K(x.t, x.id)] = true; }); drawPerm(); },
